@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - KYGNus PulseNet</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --vision-bg: rgba(0, 0, 0, 0.3);
+            --vision-glass: rgba(255, 255, 255, 0.08);
+            --vision-border: rgba(255, 255, 255, 0.15);
+            --vision-border-thick: rgba(255, 255, 255, 0.25);
+            --accent-blue: #5AC8FA;
+            --accent-glow: rgba(90, 200, 250, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --vibrant-blur: blur(25px) saturate(190%);
+        }
+
+        body {
+            background-color: #0c0d12;
+            /* Adaptive fallback background gradient with link to pexels asset if loaded */
+            background-image: radial-gradient(circle at 50% 0%, rgba(120, 119, 198, 0.15), transparent 45%),
+                              url('../static/pexels-arthousestudio-4348099.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Responsive glassmorphic container */
+        .login-window {
+            background: var(--vision-bg);
+            backdrop-filter: var(--vibrant-blur);
+            -webkit-backdrop-filter: var(--vibrant-blur);
+            border: 1px solid var(--vision-border);
+            border-radius: 28px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 450px; /* Secure, standard container size */
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            animation: windowFadeIn 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        @keyframes windowFadeIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .brand-logo {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #007AFF, #5AC8FA);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin: 0 auto 20px;
+            box-shadow: 0 10px 25px rgba(90, 200, 250, 0.3);
+            color: white;
+        }
+
+        h2 {
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+            font-size: 1.6rem;
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-left: 8px;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+
+        .input-group {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--vision-border);
+            border-radius: 9999px; /* Pill design matching search elements */
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 12px var(--accent-glow);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .input-group-text {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding-left: 20px;
+            padding-right: 10px;
+        }
+
+        .form-control {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 12px 15px 12px 5px;
+            font-size: 15px;
+        }
+
+        .form-control:focus {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: white;
+        }
+
+        /* Auto-fill fix for dark inputs */
+        .form-control:-webkit-autofill,
+        .form-control:-webkit-autofill:hover, 
+        .form-control:-webkit-autofill:focus {
+            -webkit-text-fill-color: white;
+            -webkit-box-shadow: 0 0 0px 1000px rgba(0,0,0,0.5) inset;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        /* visionOS Round Pill Button */
+        .btn-login {
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            border-radius: 9999px;
+            padding: 14px;
+            font-weight: 600;
+            font-size: 15px;
+            width: 100%;
+            margin-top: 15px;
+            transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .btn-login:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-login:active {
+            transform: scale(0.98);
+        }
+
+        /* Toast notifications matching the ecosystem */
+        .flashes {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 400px;
+            z-index: 10000;
+        }
+
+        .alert {
+            background: var(--vision-bg);
+            backdrop-filter: var(--vibrant-blur);
+            -webkit-backdrop-filter: var(--vibrant-blur);
+            border: 1px solid var(--vision-border);
+            color: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .footer-text {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 35px;
+            line-height: 1.5;
+        }
+        
+        .footer-text a {
+            color: var(--accent-blue);
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+
+        .footer-text a:hover {
+            opacity: 0.8;
+        }
+
+        /* Precise Mobile Responsiveness adjustments */
+        @media (max-width: 576px) {
+            body {
+                padding: 15px;
+            }
+            .login-window {
+                padding: 30px 20px;
+                border-radius: 24px;
+            }
+            .brand-logo {
+                width: 60px;
+                height: 60px;
+                font-size: 22px;
+                border-radius: 16px;
+            }
+            h2 {
+                font-size: 1.4rem;
+            }
+            .form-control {
+                font-size: 16px; /* Prevents auto-zoom on iOS */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flashes">
+                {% for category, message in messages %}
+                    <div class="alert alert-dismissible fade show" role="alert">
+                        <i class="fas fa-info-circle me-2 text-info"></i> {{ message }}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="login-window">
+        <div class="text-center mb-4">
+            <div class="brand-logo">
+                <i class="fas fa-play"></i>
+            </div>
+            <h2>KYGNus PulseNET</h2>
+            <p class="text-secondary small m-0">Access your media command center</p>
+        </div>
+        
+        <form method="POST" action="/login">
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                    <input type="text" class="form-control" name="username" placeholder="Enter admin ID" required autocomplete="username">
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label class="form-label">Secret Key</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                    <input type="password" class="form-control" name="password" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-login">
+                Authenticate <i class="fas fa-chevron-right ms-2"></i>
+            </button>
+        </form>
+
+        <div class="text-center footer-text">
+            <p class="m-0">Protected by KYGNus Security.</p>
+            <p class="mt-1"><a href="/">Return to Public Hub</a></p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

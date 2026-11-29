@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Uploader | pulseNET Vision</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      /* Apple Vision Pro Glass Specifications */
+      --vision-glass: rgba(255, 255, 255, 0.12);
+      --vision-border: rgba(255, 255, 255, 0.22);
+      --vision-panel: rgba(0, 0, 0, 0.25);
+      --accent: #10d9c2;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-image: url(../static/pexels-arthousestudio-4348099.jpg); 
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-attachment: fixed;
+      color: white;
+      font-family: -apple-system, "SF Pro Display", "SF Pro Text", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Cinematic background vignette */
+    .ambient-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.4) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Main Dashboard Spatial Window */
+    .dashboard-window {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 760px; /* Wider footprint ideal for dashboard components */
+      background: var(--vision-glass);
+      backdrop-filter: blur(35px) saturate(160%);
+      -webkit-backdrop-filter: blur(35px) saturate(160%);
+      padding: 3rem;
+      border-radius: 36px;
+      border: 1px solid var(--vision-border);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.45);
+    }
+
+    h2 {
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      text-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .subtitle-text {
+      color: rgba(255, 255, 255, 0.60);
+      font-size: 0.95rem;
+    }
+
+    /* Spatial Dropzone Control Container */
+    .upload-zone {
+      background: var(--vision-panel);
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 3rem 2rem;
+      text-align: center;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    /* Hidden input stretched across the dropzone wrapper for native behavior */
+    .file-input-overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      display: inline-block;
+      color: var(--accent);
+      text-shadow: 0 0 15px rgba(16, 217, 194, 0.3);
+    }
+
+    /* Bottom Status Bar Indicators */
+    .info-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.5rem 1rem;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.8);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Pill Action Buttons standard in visionOS */
+    .btn-action {
+      background: white;
+      color: black;
+      border: none;
+      padding: 0.85rem 2rem;
+      font-weight: 600;
+      border-radius: 28px;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-action:hover {
+      background: var(--accent);
+      color: black;
+      transform: scale(1.02);
+      box-shadow: 0 8px 25px rgba(16, 217, 194, 0.3);
+    }
+
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 0.85rem 2rem;
+      border-radius: 28px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .btn-cancel:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+
+    .alert {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: white;
+      border-radius: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-overlay"></div>
+
+  <div class="d-flex align-items-center justify-content-center w-100" style="min-height: 100vh;">
+    <div class="dashboard-window">
+      
+      <!-- Dashboard Header -->
+      <div class="mb-4">
+        <h2>Media Upload</h2>
+        <p class="subtitle-text m-0">Add audio assets to your central pulseNET storage hub</p>
+      </div>
+      
+      <!-- Upload Target Form -->
+      <form action="/upload" method="POST" enctype="multipart/form-data">
+        
+        <!-- Spatial Interactive Dropzone Panel -->
+        <div class="upload-zone mb-4">
+          <input type="file" name="files" 
+                 class="file-input-overlay" 
+                 id="fileInput" 
+                 multiple  
+                 accept=".mp3,.flac,.m4a,.aac"  
+                 required>
+          
+          <div class="upload-icon">
+            <!-- Simplified SVG Cloud/Arrow Asset -->
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          
+          <h5>Choose files or drag them here</h5>
+          <p class="text-white-50 small m-0 mt-1">Select multiple tracks up to 100MB per file</p>
+        </div>
+
+        <!-- System Requirements Layout Row -->
+        <div class="d-flex flex-wrap gap-2 mb-4 justify-content-start align-items-center">
+          <div class="info-pill">
+            <span style="width: 6px; height: 6px; background-color: var(--accent); border-radius: 50%;"></span>
+            Formats: MP3, FLAC, M4A, AAC
+          </div>
+          <div class="info-pill">
+            <span style="width: 6px; height: 6px; background-color: rgba(255,255,255,0.4); border-radius: 50%;"></span>
+            Encoding: 16/24-bit PCM supported
+          </div>
+        </div>
+
+        <!-- Form Actions Footer Group -->
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light border-opacity-10">
+          <a href="{{ url_for('index') }}" class="btn btn-cancel">Close Panel</a>
+          <button type="submit" class="btn btn-action">Process Upload</button>
+        </div>
+      </form>
+
+      <!-- Flask Alerts Pipeline -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mt-4">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category if category != 'error' else 'danger' }} m-0 py-3 text-center">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      
+    </div>
+  </div>
+
+</body>
+</html>
