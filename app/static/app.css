@@ -1,5 +1,6 @@
 :root{--panel:rgba(20,21,28,.66);--line:rgba(255,255,255,.12);--text:#f4f1ec;--dim:rgba(244,241,236,.62);--accent:#ffb347;--accent-ink:#1b1206;--ok:#30d158;--bad:#ff453a;--warn:#ffd60a;--r:18px}
 *{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
 html{color-scheme:dark}
 body{min-height:100dvh;color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0d0e12 url(/static/pexels-arthousestudio-4348099.jpg) center/cover fixed;padding:0 0 env(safe-area-inset-bottom)}
 body::before{content:"";position:fixed;inset:0;background:linear-gradient(#0b0c11d9,#0b0c11a6 40%,#0b0c11e6);z-index:-1}
