@@ -1,235 +1,195 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Dashboard Uploader | pulseNET Vision</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    :root {
-      /* Apple Vision Pro Glass Specifications */
-      --vision-glass: rgba(255, 255, 255, 0.12);
-      --vision-border: rgba(255, 255, 255, 0.22);
-      --vision-panel: rgba(0, 0, 0, 0.25);
-      --accent: #10d9c2;
-    }
-
-    html, body {
-      height: 100%;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-image: url(../static/pexels-arthousestudio-4348099.jpg); 
-      background-size: cover;
-      background-repeat: no-repeat;
-      background-position: center;
-      background-attachment: fixed;
-      color: white;
-      font-family: -apple-system, "SF Pro Display", "SF Pro Text", sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    /* Cinematic background vignette */
-    .ambient-overlay {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.4) 100%);
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* Main Dashboard Spatial Window */
-    .dashboard-window {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 760px; /* Wider footprint ideal for dashboard components */
-      background: var(--vision-glass);
-      backdrop-filter: blur(35px) saturate(160%);
-      -webkit-backdrop-filter: blur(35px) saturate(160%);
-      padding: 3rem;
-      border-radius: 36px;
-      border: 1px solid var(--vision-border);
-      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.45);
-    }
-
-    h2 {
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      text-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    }
-
-    .subtitle-text {
-      color: rgba(255, 255, 255, 0.60);
-      font-size: 0.95rem;
-    }
-
-    /* Spatial Dropzone Control Container */
-    .upload-zone {
-      background: var(--vision-panel);
-      border: 2px dashed rgba(255, 255, 255, 0.15);
-      border-radius: 20px;
-      padding: 3rem 2rem;
-      text-align: center;
-      transition: all 0.25s ease;
-      cursor: pointer;
-      position: relative;
-    }
-
-    .upload-zone:hover {
-      border-color: var(--accent);
-      background: rgba(0, 0, 0, 0.35);
-    }
-
-    /* Hidden input stretched across the dropzone wrapper for native behavior */
-    .file-input-overlay {
-      position: absolute;
-      top: 0; left: 0; width: 100%; height: 100%;
-      opacity: 0;
-      cursor: pointer;
-    }
-
-    .upload-icon {
-      font-size: 2.5rem;
-      margin-bottom: 1rem;
-      display: inline-block;
-      color: var(--accent);
-      text-shadow: 0 0 15px rgba(16, 217, 194, 0.3);
-    }
-
-    /* Bottom Status Bar Indicators */
-    .info-pill {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 0.5rem 1rem;
-      border-radius: 30px;
-      font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.8);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    /* Pill Action Buttons standard in visionOS */
-    .btn-action {
-      background: white;
-      color: black;
-      border: none;
-      padding: 0.85rem 2rem;
-      font-weight: 600;
-      border-radius: 28px;
-      transition: all 0.2s ease;
-      box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
-    }
-
-    .btn-action:hover {
-      background: var(--accent);
-      color: black;
-      transform: scale(1.02);
-      box-shadow: 0 8px 25px rgba(16, 217, 194, 0.3);
-    }
-
-    .btn-cancel {
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      padding: 0.85rem 2rem;
-      border-radius: 28px;
-      font-weight: 500;
-      transition: all 0.2s ease;
-    }
-
-    .btn-cancel:hover {
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
-    }
-
-    .alert {
-      background: rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.1);
-      color: white;
-      border-radius: 16px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e12">
+<title>Upload · pulseNET</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<style>
+.page{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:16px;padding-bottom:40px;align-items:start}
+.card{padding:22px}
+.drop{border:2px dashed #ffffff40;border-radius:18px;padding:44px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;position:relative}
+.drop:hover,.drop.over{border-color:var(--accent);background:#ffb34714}
+.drop.over{transform:scale(1.015);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px #ffb34722}}
+.drop .i{width:42px;height:42px;color:var(--accent);margin-bottom:10px}
+.drop.over .i{animation:bob .6s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -8px}}
+.drop p{color:var(--dim);font-size:13px;margin-top:4px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+ul{list-style:none;padding:0;display:grid;gap:8px;margin-top:16px}
+.up{display:grid;grid-template-columns:40px minmax(0,1fr) 36px;gap:12px;align-items:center;padding:10px;border-radius:14px;background:#ffffff0c;border:1px solid var(--line);animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.up-ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#ffffff14;color:var(--dim);transition:background .3s,color .3s}
+.up b,.up .st{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up .st{font-size:12px;color:var(--dim)}
+.bar{height:5px;border-radius:5px;background:#ffffff22;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:5px;background:var(--accent);transition:width .2s linear}
+.up.busy .bar i{background:repeating-linear-gradient(-45deg,var(--accent) 0 8px,#ffd08a 8px 16px);background-size:23px 23px;animation:stripe .6s linear infinite}
+@keyframes stripe{to{background-position:23px 0}}
+.up.busy .up-ic{color:var(--accent);background:#ffb34726}
+.up.done .bar i{width:100%!important;background:var(--ok)}.up.done .up-ic{background:#30d15826;color:var(--ok);animation:pop .4s}
+.up.skip .bar i{width:100%!important;background:var(--warn)}.up.skip .up-ic{background:#ffd60a22;color:var(--warn)}
+.up.fail .bar i{width:100%!important;background:var(--bad)}.up.fail .up-ic{background:#ff453a26;color:var(--bad)}
+@keyframes pop{50%{transform:scale(1.25)}}
+.rm{opacity:.7}
+.side{position:sticky;top:84px;text-align:center}
+.ring{position:relative;width:150px;height:150px;margin:0 auto 14px}
+.ring svg{width:100%;height:100%;rotate:-90deg}
+.ring circle{fill:none;stroke-width:9}
+.ring .bg{stroke:#ffffff1c}.ring .fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:376.99;stroke-dashoffset:376.99;transition:stroke-dashoffset .25s linear,stroke .3s}
+.ring.ok .fg{stroke:var(--ok)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.ring.ok .num{color:var(--ok)}
+#summary{color:var(--dim);font-size:14px;min-height:42px;margin-bottom:14px}
+.side .btn{width:100%;margin-top:8px}
+.facts{margin-top:18px;font-size:12px;color:var(--dim);text-align:left;border-top:1px solid var(--line);padding-top:14px;line-height:1.7}
+@media (max-width:820px){.page{grid-template-columns:1fr}.side{position:static;order:-1}.ring{width:110px;height:110px}.ring .num{font-size:22px}}
+</style>
 </head>
 <body>
-
-  <div class="ambient-overlay"></div>
-
-  <div class="d-flex align-items-center justify-content-center w-100" style="min-height: 100vh;">
-    <div class="dashboard-window">
-      
-      <!-- Dashboard Header -->
-      <div class="mb-4">
-        <h2>Media Upload</h2>
-        <p class="subtitle-text m-0">Add audio assets to your central pulseNET storage hub</p>
-      </div>
-      
-      <!-- Upload Target Form -->
-      <form action="/upload" method="POST" enctype="multipart/form-data">
-        
-        <!-- Spatial Interactive Dropzone Panel -->
-        <div class="upload-zone mb-4">
-          <input type="file" name="files" 
-                 class="file-input-overlay" 
-                 id="fileInput" 
-                 multiple  
-                 accept=".mp3,.flac,.m4a,.aac"  
-                 required>
-          
-          <div class="upload-icon">
-            <!-- Simplified SVG Cloud/Arrow Asset -->
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="17 8 12 3 7 8"/>
-              <line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-          </div>
-          
-          <h5>Choose files or drag them here</h5>
-          <p class="text-white-50 small m-0 mt-1">Select multiple tracks up to 100MB per file</p>
-        </div>
-
-        <!-- System Requirements Layout Row -->
-        <div class="d-flex flex-wrap gap-2 mb-4 justify-content-start align-items-center">
-          <div class="info-pill">
-            <span style="width: 6px; height: 6px; background-color: var(--accent); border-radius: 50%;"></span>
-            Formats: MP3, FLAC, M4A, AAC
-          </div>
-          <div class="info-pill">
-            <span style="width: 6px; height: 6px; background-color: rgba(255,255,255,0.4); border-radius: 50%;"></span>
-            Encoding: 16/24-bit PCM supported
-          </div>
-        </div>
-
-        <!-- Form Actions Footer Group -->
-        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light border-opacity-10">
-          <a href="{{ url_for('index') }}" class="btn btn-cancel">Close Panel</a>
-          <button type="submit" class="btn btn-action">Process Upload</button>
-        </div>
-      </form>
-
-      <!-- Flask Alerts Pipeline -->
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="mt-4">
-            {% for category, message in messages %}
-              <div class="alert alert-{{ category if category != 'error' else 'danger' }} m-0 py-3 text-center">
-                {{ message }}
-              </div>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
-      
+{% include '_icons.html' %}
+<header class="top glass">
+  <a class="brand" href="/"><svg class="i"><use href="#i-music"/></svg>pulseNET</a>
+  <nav>
+    <a href="/"><svg class="i"><use href="#i-music"/></svg><span>Library</span></a>
+    <a href="/upload" class="cur"><svg class="i"><use href="#i-upload"/></svg><span>Upload</span></a>
+    <a href="/logout"><svg class="i"><use href="#i-logout"/></svg><span>Logout</span></a>
+  </nav>
+</header>
+<div id="toasts" aria-live="polite"></div>
+ 
+<main class="wrap page">
+  <section class="card glass">
+    <div class="drop" id="drop">
+      <svg class="i"><use href="#i-upload"/></svg>
+      <h3>Drop music here or tap to choose</h3>
+      <p>{{ formats|join(', ')|upper }} · up to {{ max_mb }} MB per file</p>
+      <input type="file" id="file" multiple accept="{{ formats|join(',') }}" aria-label="Choose audio files">
     </div>
-  </div>
-
+    <ul id="items"></ul>
+  </section>
+ 
+  <aside class="card glass side">
+    <div class="ring" id="ring">
+      <svg viewBox="0 0 140 140"><circle class="bg" cx="70" cy="70" r="60"/><circle class="fg" id="fg" cx="70" cy="70" r="60"/></svg>
+      <div class="num" id="num">0%</div>
+    </div>
+    <div id="summary">Add files to begin.</div>
+    <button class="btn primary" id="start" disabled><svg class="i"><use href="#i-upload"/></svg><span id="startLbl">Upload</span></button>
+    <button class="btn" id="clear" disabled>Clear list</button>
+    <a class="btn" id="lib" href="/" hidden>Open library</a>
+    <div class="facts">Files that already exist in your library are skipped, not overwritten.</div>
+  </aside>
+</main>
+ 
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const FORMATS = {{ formats|tojson }}, MAX = {{ max_mb }} * 1024 * 1024, PARALLEL = 2;
+const drop = $('#drop'), input = $('#file'), ul = $('#items'), start = $('#start'), clear = $('#clear');
+let items = [], running = false, active = 0;
+ 
+const size = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const ico = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const ext = n => (n.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+function toast(msg, type){ const t = document.createElement('div'); t.className = 'toast ' + (type||''); t.textContent = msg; $('#toasts').append(t); setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3500); }
+ 
+function setState(it, state, msg){
+  it.state = state;
+  it.li.className = 'up ' + ({busy:'busy', done:'done', skip:'skip', fail:'fail'}[state] || '');
+  it.li.querySelector('.up-ic').innerHTML = ico({done:'check', skip:'alert', fail:'x'}[state] || 'file');
+  if (msg) it.li.querySelector('.st').textContent = msg;
+}
+function add(files){
+  for (const f of files){
+    if (items.some(i => i.file.name === f.name && i.file.size === f.size)) continue;
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="up-ic"></div><div style="min-width:0"><b></b><span class="st"></span><div class="bar"><i></i></div></div><button class="icon-btn rm" aria-label="Remove">${ico('x')}</button>`;
+    li.querySelector('b').textContent = f.name;
+    const it = {file:f, li, loaded:0, state:'ready'};
+    li.querySelector('.rm').onclick = () => remove(it);
+    ul.append(li); items.push(it);
+    if (!FORMATS.includes(ext(f.name))) { setState(it, 'fail', 'Unsupported format'); it.skip = true; }
+    else if (f.size > MAX) { setState(it, 'fail', `Too large (limit {{ max_mb }} MB)`); it.skip = true; }
+    else setState(it, 'ready', 'Ready · ' + size(f.size));
+  }
+  paint();
+}
+function remove(it){
+  if (it.xhr) it.xhr.abort();
+  it.li.remove(); items = items.filter(i => i !== it); paint();
+}
+const todo = () => items.filter(i => !i.skip);
+function paint(){
+  const n = todo().filter(i => i.state === 'ready').length;
+  start.disabled = running || !n; clear.disabled = running || !items.length;
+  $('#startLbl').textContent = n ? `Upload ${n} file${n > 1 ? 's' : ''}` : 'Upload';
+  progress();
+}
+function progress(){
+  const t = todo(), total = t.reduce((a, i) => a + i.file.size, 0), got = t.reduce((a, i) => a + (['done','skip'].includes(i.state) ? i.file.size : i.loaded), 0);
+  const p = total ? got / total : 0;
+  $('#fg').style.strokeDashoffset = 376.99 * (1 - p);
+  $('#num').textContent = Math.round(p * 100) + '%';
+}
+function send(it){
+  active++; setState(it, 'busy', 'Uploading…');
+  const fd = new FormData(); fd.append('files', it.file);
+  const x = it.xhr = new XMLHttpRequest();
+  x.open('POST', '/upload'); x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+  x.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    it.loaded = e.loaded * (it.file.size / e.total);
+    it.li.querySelector('.bar i').style.width = (e.loaded / e.total * 100) + '%';
+    it.li.querySelector('.st').textContent = `Uploading · ${Math.round(e.loaded / e.total * 100)}%`;
+    progress();
+  };
+  x.onload = () => {
+    let j = null; try { j = JSON.parse(x.responseText); } catch {}
+    if (x.status === 200 && j && j.results) {
+      const r = j.results[0] || {};
+      r.status === 'uploaded' ? setState(it, 'done', 'Uploaded · ' + size(it.file.size)) : setState(it, 'skip', r.reason || 'Skipped');
+    } else setState(it, 'fail', (j && j.error) || (x.status === 401 ? 'Session expired — sign in again' : 'Upload failed (' + x.status + ')'));
+    finish(it);
+  };
+  x.onerror = () => { setState(it, 'fail', 'Network error'); finish(it); };
+  x.onabort = () => { active--; };
+  x.send(fd);
+}
+function finish(it){ it.xhr = null; active--; pump(); }
+function pump(){
+  const q = todo().filter(i => i.state === 'ready');
+  while (active < PARALLEL && q.length) send(q.shift());
+  if (running && !active && !todo().some(i => i.state === 'ready' || i.state === 'busy')) done();
+  progress();
+}
+function done(){
+  running = false; removeEventListener('beforeunload', warn);
+  const c = s => todo().filter(i => i.state === s).length, ok = c('done'), sk = c('skip'), bad = c('fail');
+  $('#ring').classList.toggle('ok', !bad);
+  $('#summary').textContent = [ok && `${ok} uploaded`, sk && `${sk} skipped`, bad && `${bad} failed`].filter(Boolean).join(' · ') || 'Nothing to upload.';
+  toast(ok ? `${ok} file${ok > 1 ? 's' : ''} added to your library` : 'No files were added', ok ? 'success' : 'warning');
+  if (ok) $('#lib').hidden = false;
+  paint();
+}
+const warn = e => { e.preventDefault(); e.returnValue = ''; };
+start.onclick = () => {
+  running = true; $('#ring').classList.remove('ok'); $('#lib').hidden = true;
+  $('#summary').textContent = 'Uploading…'; addEventListener('beforeunload', warn); paint(); pump();
+};
+clear.onclick = () => { items.forEach(i => i.li.remove()); items = []; $('#summary').textContent = 'Add files to begin.'; $('#lib').hidden = true; $('#ring').classList.remove('ok'); paint(); };
+ 
+input.onchange = () => { add([...input.files]); input.value = ''; };
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => add([...e.dataTransfer.files]));
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
+paint();
+})();
+</script>
 </body>
 </html>
+ 

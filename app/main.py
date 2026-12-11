@@ -105,12 +105,23 @@ METADATA_CACHE = {}
 MUSIC_DIRS = (UPLOAD_FOLDER, AUDIO_FOLDER)
 
 
+def _wants_json():
+    """True for fetch/XHR calls from the web UI (upload progress, etc.)."""
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
 # ============================================================
 # AUTHENTICATION
 # ============================================================
 login_manager = LoginManager()
 login_manager.init_app(app)
-login_manager.login_view = "login"
+
+
+@login_manager.unauthorized_handler
+def _unauthorized():
+    if _wants_json():
+        return jsonify({"error": "Session expired — sign in again"}), 401
+    return redirect(url_for("login", next=request.path))
 
 
 class User(UserMixin):
@@ -154,6 +165,15 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for("login"))
+
+
+@app.errorhandler(413)
+def _too_large(_e):
+    msg = f"File too large (limit {config.MAX_UPLOAD_MB} MB)"
+    if _wants_json():
+        return jsonify({"error": msg}), 413
+    flash(msg, "error")
+    return redirect(url_for("upload"))
 
 
 # ============================================================
@@ -211,16 +231,20 @@ def _locate(filename):
     return None
 
 
+def _default_metadata(filename):
+    return {
+        "filename": filename,
+        "title":    os.path.splitext(filename)[0],
+        "artist":   "Unknown Artist",
+        "album":    "Unknown Album",
+        "duration": 0,
+    }
+
+
 def get_metadata(filename):
     path = _locate(filename)
     if path is None:
-        return {
-            "filename": filename,
-            "title":    os.path.splitext(filename)[0],
-            "artist":   "Unknown Artist",
-            "album":    "Unknown Album",
-            "duration": 0,
-        }
+        return _default_metadata(filename)
 
     try:
         stat = os.stat(path)
@@ -228,13 +252,7 @@ def get_metadata(filename):
         if cached and cached["mtime"] == stat.st_mtime and cached["size"] == stat.st_size:
             return cached["data"]
 
-        data = {
-            "filename": filename,
-            "title":    os.path.splitext(filename)[0],
-            "artist":   "Unknown Artist",
-            "album":    "Unknown Album",
-            "duration": 0,
-        }
+        data = _default_metadata(filename)
 
         if AudioFile:
             try:
@@ -255,14 +273,8 @@ def get_metadata(filename):
         }
         return data
 
-    except (OSError, Exception):
-        return {
-            "filename": filename,
-            "title":    os.path.splitext(filename)[0],
-            "artist":   "Unknown Artist",
-            "album":    "Unknown Album",
-            "duration": 0,
-        }
+    except Exception:
+        return _default_metadata(filename)
 
 
 def get_music_library():
@@ -303,18 +315,13 @@ def index():
 
 
 # ============================================================
-# MUSIC UPLOAD
+# MUSIC UPLOAD  (HTML form fallback + AJAX with per-file progress)
 # ============================================================
 @app.route("/upload", methods=["GET", "POST"])
 @login_required
 def upload():
     if request.method == "POST":
-        if "files" not in request.files:
-            flash("No files selected", "error")
-            return redirect(url_for("upload"))
-
-        uploaded = 0
-        skipped  = 0
+        results = []
 
         for file in request.files.getlist("files"):
             if not file or not file.filename:
@@ -323,29 +330,43 @@ def upload():
             filename = secure_filename(file.filename)
 
             if not filename or not supported_file(filename):
-                skipped += 1
+                results.append({"name": file.filename, "status": "skipped",
+                                "reason": "Unsupported format"})
                 continue
 
-            save_path = os.path.join(UPLOAD_FOLDER, filename)
-
-            if os.path.exists(save_path):
-                skipped += 1
+            if _locate(filename):  # already in uploads OR audio folder
+                results.append({"name": filename, "status": "skipped",
+                                "reason": "Already in your library"})
                 continue
 
             try:
-                file.save(save_path)
-                uploaded += 1
+                file.save(os.path.join(UPLOAD_FOLDER, filename))
+                results.append({"name": filename, "status": "uploaded"})
             except OSError:
-                skipped += 1
+                results.append({"name": filename, "status": "skipped",
+                                "reason": "Could not write file"})
 
+        uploaded = sum(r["status"] == "uploaded" for r in results)
+        skipped  = len(results) - uploaded
+
+        if _wants_json():
+            return jsonify({"uploaded": uploaded, "skipped": skipped,
+                            "results": results})
+
+        if not results:
+            flash("No files selected", "error")
+            return redirect(url_for("upload"))
         if uploaded:
             flash(f"{uploaded} music file(s) uploaded", "success")
         if skipped:
             flash(f"{skipped} file(s) skipped", "warning")
-
         return redirect(url_for("index"))
 
-    return render_template("upload.html")
+    return render_template(
+        "upload.html",
+        formats=sorted(SUPPORTED_EXTENSIONS),
+        max_mb=config.MAX_UPLOAD_MB,
+    )
 
 
 # ============================================================
