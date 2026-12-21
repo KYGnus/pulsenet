@@ -37,18 +37,6 @@ mkdir -p "${DEBIAN_DIR}" "${OUTPUT_DIR}"
 # ============================================================
 echo ">>> Copying application files to ${INSTALL_DIR}..."
 
-# Refuse to build if a stray config.py is in the source tree —
-# it would shadow /etc/<app>/config.py at runtime (that was the
-# original bug). Fail loudly instead of shipping a broken package.
-if [ -f "./app/config.py" ]; then
-    echo "ERROR: ./app/config.py exists in the source tree." >&2
-    echo "       The app loads /etc/${APP_NAME}/config.py by absolute path." >&2
-    echo "       A config.py in app/ will shadow it and reintroduce the" >&2
-    echo "       '/home/<user>/Music' bug. Remove it:" >&2
-    echo "         rm ./app/config.py" >&2
-    exit 1
-fi
-
 mkdir -p "${PKG_DIR}${INSTALL_DIR}/app"
 
 rsync -a --exclude='__pycache__' \
@@ -58,7 +46,6 @@ rsync -a --exclude='__pycache__' \
          --exclude='build' \
          --exclude='deb_build' \
          --exclude='config.local.py' \
-         --exclude='config.py' \
          ./app/ "${PKG_DIR}${INSTALL_DIR}/app/"
 
 cp requirements.txt "${PKG_DIR}${INSTALL_DIR}/" 2>/dev/null || true

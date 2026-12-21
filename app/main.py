@@ -30,7 +30,7 @@ except ImportError:
 # ============================================================
 CONFIG_PATH = os.environ.get(
     "APP_CONFIG",
-    "/etc/pulsenet-old-devices/config.py",
+    "config.py",
 )
 
 if not os.path.isfile(CONFIG_PATH):
