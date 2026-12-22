@@ -26,17 +26,32 @@ except ImportError:
 
 
 # ============================================================
-# LOAD /etc/pulsenet-old-devices/config.py  (absolute path)
+# CONFIG LOADING
 # ============================================================
-CONFIG_PATH = os.environ.get(
-    "APP_CONFIG",
-    "config.py",
-)
+# Rules:
+#   * Installed (.deb): the service/launcher sets APP_CONFIG=/etc/<app>/config.py
+#     so the installed app reads the system config.
+#   * Development / manual run: no APP_CONFIG, so we use the config.py
+#     sitting next to this file (./app/config.py).
+#
+# The app itself never invents a config or looks in /etc on its own;
+# it just honors APP_CONFIG if present, otherwise uses the sibling file.
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+
+_env_cfg = os.environ.get("APP_CONFIG")
+if _env_cfg:
+    CONFIG_PATH = _env_cfg
+else:
+    # Development mode: config.py next to main.py
+    CONFIG_PATH = os.path.join(_HERE, "config.py")
 
 if not os.path.isfile(CONFIG_PATH):
     sys.exit(
         f"FATAL: config file not found: {CONFIG_PATH}\n"
-        f"       Create it or set APP_CONFIG to point at the real config."
+        f"       In development, place config.py next to main.py.\n"
+        f"       For an installed package, ensure APP_CONFIG points at\n"
+        f"       /etc/pulsenet-old-devices/config.py (or reinstall the .deb)."
     )
 
 _spec = importlib.util.spec_from_file_location("pulsenet_config", CONFIG_PATH)
@@ -100,8 +115,6 @@ PLAYLIST_FILE = os.path.join(UPLOAD_FOLDER, "playlist.json")
 
 METADATA_CACHE = {}
 
-# Both directories are scanned for music; UPLOAD_FOLDER wins on name clashes
-# (this matches the lookup order used by _locate()).
 MUSIC_DIRS = (UPLOAD_FOLDER, AUDIO_FOLDER)
 
 
@@ -216,12 +229,7 @@ def supported_file(filename):
 
 
 def _locate(filename):
-    """Return the on-disk path for a supported filename, or None.
-
-    Checks UPLOAD_FOLDER first, then AUDIO_FOLDER. Used by streaming,
-    playlist handling, deletion, and metadata lookup so all parts of the
-    app agree on which file is being referenced.
-    """
+    """Return the on-disk path for a supported filename, or None."""
     if not filename or os.path.basename(filename) != filename:
         return None
     for base in MUSIC_DIRS:
@@ -315,7 +323,7 @@ def index():
 
 
 # ============================================================
-# MUSIC UPLOAD  (HTML form fallback + AJAX with per-file progress)
+# MUSIC UPLOAD
 # ============================================================
 @app.route("/upload", methods=["GET", "POST"])
 @login_required
@@ -334,7 +342,7 @@ def upload():
                                 "reason": "Unsupported format"})
                 continue
 
-            if _locate(filename):  # already in uploads OR audio folder
+            if _locate(filename):
                 results.append({"name": filename, "status": "skipped",
                                 "reason": "Already in your library"})
                 continue
