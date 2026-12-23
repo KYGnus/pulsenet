@@ -17,12 +17,10 @@ You can download the app from **[kygnus.de](https://kygnus.de)**.
 
 ## 📸 Screenshots
 
-### Desktop (Horizontal)
-![pulseNET Desktop UI](./images/pulsenet-desktop.png)
-
-### Mobile (Vertical)
-![pulseNET Mobile UI](./images/pulsenet-mobile.jpg)
-
+<p align="center">
+  <img src="docs/screenshots/desktop.png" alt="pulseNET Desktop UI" width="65%" />
+  <img src="docs/screenshots/mobile.png" alt="pulseNET Mobile UI" width="25%" />
+</p>
 ---
 
 ## Features
