@@ -5,6 +5,24 @@ Stream your local audio library over the network with a glassmorphism-style web 
 
 Designed to be **minimal** — no database, no build tools, no heavy dependencies. Just Python, Flask, and your music folder.
 
+> **Part of the KYGnus Circular Engineering Platform** — a suite of tools built to convert old, unused systems into usable, modern platforms. Give your aging hardware a second life.
+
+---
+
+## 📥 Download
+
+You can download the app from **[kygnus.de](https://kygnus.de)**.
+
+---
+
+## 📸 Screenshots
+
+### Desktop (Horizontal)
+![pulseNET Desktop UI](./images/pulsenet-desktop.png)
+
+### Mobile (Vertical)
+![pulseNET Mobile UI](./images/pulsenet-mobile.jpg)
+
 ---
 
 ## Features
@@ -34,3 +52,29 @@ Designed to be **minimal** — no database, no build tools, no heavy dependencie
 ### Python packages
 
 See `requirements.txt`:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## 🧑‍💻 Developer Information
+
+| | |
+|---|---|
+| **Developer** | KYGnus |
+| **Email** | [kygnus.co@proton.me](mailto:kygnus.co@proton.me) |
+| **Website** | [kygnus.de](https://kygnus.de) |
+
+---
+
+## About the KYGnus Circular Engineering Platform
+
+pulseNET is part of the **KYGnus Circular Engineering Platform** — an initiative focused on repurposing old and unused systems into functional, usable platforms. Rather than discarding aging hardware, these tools help turn it into modern, self-hosted services like the pulseNET media server.
+
+---
+
+## License
+
+*Add your license information here.*
