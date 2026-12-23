@@ -21,7 +21,6 @@ You can download the app from **[kygnus.de](https://kygnus.de)**.
   <img src="./images/pulsenet-desktop.png" alt="pulseNET Desktop UI" width="65%" />
   <img src="./images/pulsenet-mobile.jpg" alt="pulseNET Mobile UI" width="25%" />
 </p>
----
 
 ## Features
 
@@ -73,6 +72,3 @@ pulseNET is part of the **KYGnus Circular Engineering Platform** — an initiati
 
 ---
 
-## License
-
-*Add your license information here.*
