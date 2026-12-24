@@ -1,0 +1,10 @@
+Package: @PACKAGE_NAME@
+Version: @VERSION@
+Section: sound
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), python3-venv, python3-pip, adduser
+Maintainer: @MAINTAINER@
+Description: PulseNET Music Server
+ A web-based music server with per-user libraries, playlists,
+ and sharing. Supports DLNA and AirPlay integration.

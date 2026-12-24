@@ -1,0 +1,45 @@
+#!/bin/sh
+set -e
+
+if ! id -u pulsenet >/dev/null 2>&1; then
+    adduser --system --group --no-create-home --home /opt/pulsenet pulsenet \
+        || useradd -r -d /opt/pulsenet -M -U pulsenet
+    echo "[+] Created pulseNET system user"
+fi
+
+install -d -o pulsenet -g pulsenet -m 0750 /var/lib/pulsenet
+install -d -o pulsenet -g pulsenet -m 0750 /var/lib/pulsenet/music
+install -d -o pulsenet -g pulsenet -m 0755 /var/run/pulsenet
+install -d -o root     -g pulsenet -m 0750 /etc/pulsenet
+install -d -o root     -g root     -m 0755 /opt/pulsenet
+
+touch /var/log/pulsenet.log
+chown pulsenet:pulsenet /var/log/pulsenet.log
+chmod 0644 /var/log/pulsenet.log
+
+if [ ! -x /opt/pulsenet/venv/bin/python ]; then
+    python3 -m venv /opt/pulsenet/venv
+fi
+/opt/pulsenet/venv/bin/pip install --upgrade pip >/dev/null 2>&1 || true
+/opt/pulsenet/venv/bin/pip install -r /opt/pulsenet/app/requirements.txt >/dev/null
+
+# Config: always ensure correct ownership/mode (even on upgrade)
+if [ ! -f /etc/pulsenet/config.py ]; then
+    cp /opt/pulsenet/etc/config.py /etc/pulsenet/config.py
+fi
+chown root:pulsenet /etc/pulsenet/config.py
+chmod 0640 /etc/pulsenet/config.py
+
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload
+    systemctl enable pulsenet.service || true
+    echo "[+] systemd detected — use: systemctl start pulsenet"
+elif command -v update-rc.d >/dev/null 2>&1; then
+    update-rc.d pulsenet defaults || true
+    echo "[+] SysVinit detected — use: service pulsenet start"
+else
+    echo "[!] No recognized init system — start manually via /etc/init.d/pulsenet"
+fi
+
+echo "PulseNET installation completed."
+exit 0

@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERSION="${VERSION:-2.0.0}"
+PACKAGE_NAME="${PACKAGE_NAME:-pulsenet}"
+MAINTAINER="${MAINTAINER:-Koosha <koosha@localhost>}"
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+
+ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin}"
+SECRET_KEY="${SECRET_KEY:-$(openssl rand -hex 32 2>/dev/null || echo "CHANGE-ME-$(date +%s)")}"
+HOST="${HOST:-0.0.0.0}"
+PORT="${PORT:-5005}"
+MAX_UPLOAD_MB="${MAX_UPLOAD_MB:-100}"
+
+DEFAULT_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+[ -z "$DEFAULT_IP" ] && DEFAULT_IP="127.0.0.1"
+PUBLIC_URL="${PUBLIC_URL:-http://${DEFAULT_IP}:${PORT}}"
+
+LEGACY_AUDIO_FOLDER="${LEGACY_AUDIO_FOLDER:-/home/koosha/Music/koosha}"
+LEGACY_UPLOAD_FOLDER="${LEGACY_UPLOAD_FOLDER:-/home/koosha/Music/koosha}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
+
+for f in app/main.py app/requirements.txt app/static app/templates \
+         packaging/etc/config.py.in \
+         packaging/debian/control.in \
+         packaging/debian/postinst.in \
+         packaging/debian/prerm.in \
+         packaging/debian/postrm.in \
+         packaging/debian/conffiles.in \
+         packaging/debian/pulsenet.init.in \
+         packaging/debian/pulsenet.service.in; do
+    if [ ! -e "$f" ]; then
+        echo "FATAL: missing required file: $f"
+        exit 1
+    fi
+done
+
+BUILD_DIR="build/deb/${PACKAGE_NAME}_${VERSION}_all"
+DEB_FILE="dist/${PACKAGE_NAME}_${VERSION}_all.deb"
+
+echo "[+] Building ${PACKAGE_NAME} ${VERSION}"
+rm -rf "$BUILD_DIR"
+
+mkdir -p "$BUILD_DIR"/DEBIAN
+mkdir -p "$BUILD_DIR"/opt/pulsenet/app
+mkdir -p "$BUILD_DIR"/opt/pulsenet/etc
+mkdir -p "$BUILD_DIR"/etc/pulsenet
+mkdir -p "$BUILD_DIR"/etc/init.d
+mkdir -p "$BUILD_DIR"/etc/systemd/system
+mkdir -p "$BUILD_DIR"/var/lib/pulsenet
+mkdir -p "$BUILD_DIR"/var/lib/pulsenet/music
+
+echo "[+] Copying application"
+cp app/main.py          "$BUILD_DIR"/opt/pulsenet/app/
+cp app/requirements.txt "$BUILD_DIR"/opt/pulsenet/app/
+cp -r app/static        "$BUILD_DIR"/opt/pulsenet/app/
+cp -r app/templates     "$BUILD_DIR"/opt/pulsenet/app/
+
+# Normalize permissions so the pulsenet service user can read everything.
+# NOTE: ownership is NOT set here — dpkg assigns root:root on install.
+# Running "chown -R root:root" would require root and fail.
+chmod -R u=rwX,go=rX "$BUILD_DIR"/opt/pulsenet/app
+
+if find app -type f ! -perm -o=r -print 2>/dev/null | grep -q .; then
+    echo "[!] Warning: these source files are not world-readable in your repo:"
+    find app -type f ! -perm -o=r -ls
+fi
+
+render() {
+    local src="$1" dst="$2"
+    sed \
+        -e "s|@PACKAGE_NAME@|${PACKAGE_NAME}|g" \
+        -e "s|@VERSION@|${VERSION}|g" \
+        -e "s|@MAINTAINER@|${MAINTAINER}|g" \
+        -e "s|@ADMIN_USERNAME@|${ADMIN_USERNAME}|g" \
+        -e "s|@ADMIN_PASSWORD@|${ADMIN_PASSWORD}|g" \
+        -e "s|@SECRET_KEY@|${SECRET_KEY}|g" \
+        -e "s|@HOST@|${HOST}|g" \
+        -e "s|@PORT@|${PORT}|g" \
+        -e "s|@MAX_UPLOAD_MB@|${MAX_UPLOAD_MB}|g" \
+        -e "s|@PUBLIC_URL@|${PUBLIC_URL}|g" \
+        -e "s|@LEGACY_AUDIO_FOLDER@|${LEGACY_AUDIO_FOLDER}|g" \
+        -e "s|@LEGACY_UPLOAD_FOLDER@|${LEGACY_UPLOAD_FOLDER}|g" \
+        "$src" > "$dst"
+}
+
+echo "[+] Rendering config + init scripts"
+
+render packaging/etc/config.py.in            "$BUILD_DIR"/opt/pulsenet/etc/config.py
+cp "$BUILD_DIR"/opt/pulsenet/etc/config.py   "$BUILD_DIR"/etc/pulsenet/config.py
+
+render packaging/debian/control.in           "$BUILD_DIR"/DEBIAN/control
+render packaging/debian/postinst.in          "$BUILD_DIR"/DEBIAN/postinst
+render packaging/debian/prerm.in             "$BUILD_DIR"/DEBIAN/prerm
+render packaging/debian/postrm.in            "$BUILD_DIR"/DEBIAN/postrm
+render packaging/debian/conffiles.in         "$BUILD_DIR"/DEBIAN/conffiles
+render packaging/debian/pulsenet.init.in     "$BUILD_DIR"/etc/init.d/pulsenet
+render packaging/debian/pulsenet.service.in  "$BUILD_DIR"/etc/systemd/system/pulsenet.service
+
+chmod 0755 "$BUILD_DIR"/DEBIAN/postinst
+chmod 0755 "$BUILD_DIR"/DEBIAN/prerm
+chmod 0755 "$BUILD_DIR"/DEBIAN/postrm
+chmod 0755 "$BUILD_DIR"/etc/init.d/pulsenet
+chmod 0644 "$BUILD_DIR"/etc/systemd/system/pulsenet.service
+chmod 0640 "$BUILD_DIR"/etc/pulsenet/config.py
+chmod 0640 "$BUILD_DIR"/opt/pulsenet/etc/config.py
+chmod 0755 "$BUILD_DIR"/opt/pulsenet
+
+echo "[+] Building .deb package"
+mkdir -p dist
+dpkg-deb --build "$BUILD_DIR" "$DEB_FILE"
+
+echo
+echo "=========================================="
+echo " ${PACKAGE_NAME} package created"
+echo "=========================================="
+echo "Package:  $DEB_FILE"
+echo
+echo "Install:  sudo apt install ./$DEB_FILE"
+echo "Start:    sudo service pulsenet start"
+echo "Status:   sudo service pulsenet status"
+echo "Logs:     sudo tail -f /var/log/pulsenet.log"
+echo "Config:   /etc/pulsenet/config.py"
+echo "Data:     /var/lib/pulsenet/"
+echo "=========================================="

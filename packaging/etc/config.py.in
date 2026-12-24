@@ -1,0 +1,56 @@
+# /etc/pulsenet/config.py
+# ============================================================
+# PulseNET Music Server — SYSTEM CONFIG
+# ============================================================
+# Installed by the .deb. Edit freely — this file is registered
+# as a dpkg conffile, so upgrades will NEVER overwrite your
+# changes.
+#
+# The service reads this file because the init script sets:
+#     APP_CONFIG=/etc/pulsenet/config.py
+# ============================================================
+import os
+
+# ============================================================
+# Legacy import paths — used ONCE on first run to move existing
+# music into the per-user library. After migration these are
+# ignored.
+# ============================================================
+AUDIO_FOLDER  = "@LEGACY_AUDIO_FOLDER@"
+UPLOAD_FOLDER = "@LEGACY_UPLOAD_FOLDER@"
+
+SUPPORTED_FORMATS = (".mp3", ".flac", ".wav", ".aac", ".aiff",
+                     ".dsd", ".ogg", ".alac", ".m4a", ".opus")
+
+# ============================================================
+# Admin bootstrap — used to create the first admin on install.
+# Change these before installing, or change the password later
+# by editing /etc/pulsenet/config.py and restarting.
+# ============================================================
+ADMIN_USERNAME = "@ADMIN_USERNAME@"
+ADMIN_PASSWORD = "@ADMIN_PASSWORD@"
+
+# ============================================================
+# Server
+# ============================================================
+SECRET_KEY     = "@SECRET_KEY@"
+MAX_UPLOAD_MB  = @MAX_UPLOAD_MB@
+HOST           = "@HOST@"
+PORT           = @PORT@
+
+# ============================================================
+# Storage — all per-user state lives here.
+# ============================================================
+APP_DATA_DIR     = os.environ.get("APP_DATA_DIR", "/var/lib/pulsenet")
+
+USERS_DB         = os.path.join(APP_DATA_DIR, "users.json")
+MUSIC_DIR        = os.path.join(APP_DATA_DIR, "music")
+LIBRARY_DB       = os.path.join(APP_DATA_DIR, "library.json")
+USER_SHARES_FILE = os.path.join(APP_DATA_DIR, "user_shares.json")
+SHARES_FILE      = os.path.join(APP_DATA_DIR, "public_shares.json")
+
+# ============================================================
+# Public URL used when generating share links.
+# Must be reachable by people you share with (LAN IP or domain).
+# ============================================================
+PUBLIC_URL = "@PUBLIC_URL@"
