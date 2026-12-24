@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e12">
+<title>Register · pulseNET</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<style>
+body{display:grid;place-items:center;min-height:100vh;margin:0;padding:20px}
+.reg-wrap{width:100%;max-width:400px}
+.reg-wrap .brand{display:flex;justify-content:center;margin-bottom:24px;font-size:22px}
+.reg-card{padding:28px;border-radius:24px}
+.reg-card h1{margin:0 0 4px;font-size:20px}
+.reg-card p.sub{margin:0 0 24px;color:var(--dim);font-size:13px}
+.reg-card form{display:grid;gap:14px}
+.reg-card input{height:46px;border-radius:12px;border:1px solid var(--line);background:#00000040;color:var(--text);padding:0 16px;font:inherit}
+.reg-card input:focus{border-color:var(--accent);outline:0}
+.reg-card .btn{height:46px;border-radius:12px;font-weight:600}
+.reg-card .hint{font-size:12px;color:var(--dim);margin:-6px 0 0}
+.reg-card .foot{margin-top:18px;text-align:center;font-size:13px;color:var(--dim)}
+.reg-card .foot a{color:var(--accent)}
+</style>
+</head>
+<body>
+{% include '_icons.html' %}
+<div id="toasts" aria-live="polite"></div>
+
+<div class="reg-wrap">
+  <a class="brand" href="/"><svg class="i" style="width:1.4em;height:1.4em"><use href="#i-music"/></svg>pulseNET</a>
+  <div class="reg-card glass">
+    <h1>Create your account</h1>
+    <p class="sub">Get your own playlist and share music with friends</p>
+    <form method="post">
+      <input name="username" placeholder="Username (3–32 chars)" required minlength="3" maxlength="32"
+             pattern="[A-Za-z0-9._\-]+" autocomplete="username" autofocus>
+      <p class="hint">Letters, numbers, dot, dash and underscore only.</p>
+      <input name="password" type="password" placeholder="Password (min 4 chars)" required minlength="4" autocomplete="new-password">
+      <input name="confirm" type="password" placeholder="Confirm password" required minlength="4" autocomplete="new-password">
+      <button class="btn primary" type="submit">Create account</button>
+    </form>
+    <p class="foot">Already have an account? <a href="/login">Sign in</a></p>
+  </div>
+</div>
+
+<script>
+{{ get_flashed_messages(with_categories=true)|tojson }}.forEach(([c,m]) => {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (c === 'error' ? 'error' : c);
+  t.textContent = m;
+  document.getElementById('toasts').append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3500);
+});
+</script>
+</body>
+</html>

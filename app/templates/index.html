@@ -16,7 +16,7 @@
 .search input:focus{border-color:var(--accent);outline:0}
 .count{color:var(--dim);font-size:13px;margin:0 4px 10px}
 #list{list-style:none;padding:0;display:grid;gap:6px}
-.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:8px 10px;border-radius:14px;cursor:pointer;border:1px solid transparent;transition:background .15s}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto auto auto;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;cursor:pointer;border:1px solid transparent;transition:background .15s}
 .row:hover{background:#ffffff12}
 .row.playing{background:#ffb34720;border-color:#ffb34755}
 .disc{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#ffffff1a,#ffffff08);border:1px solid var(--line);position:relative;color:var(--dim)}
@@ -28,14 +28,22 @@
 @keyframes eq{to{height:100%}}
 .meta{min-width:0}.meta b,.meta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta span{font-size:13px;color:var(--dim)}
+.meta em{color:var(--accent);font-style:normal}
 .dur{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px}
-.del{color:var(--dim);opacity:0}.row:hover .del,.del:focus-visible{opacity:1}.del:hover{color:var(--bad)!important}
-@media (hover:none){.del{opacity:.7}}
+.row .icon-btn{opacity:0;transition:opacity .15s}
+.row:hover .icon-btn,.row .icon-btn:focus-visible{opacity:1}
+.row .icon-btn:hover{color:var(--accent)!important}
+.row .icon-btn.del:hover{color:var(--bad)!important}
+.row .icon-btn[disabled]{opacity:.15!important;cursor:not-allowed}
+@media (hover:none){.row .icon-btn{opacity:.7}}
 .row.gone{opacity:0;transform:scale(.96);transition:.25s}
 #list.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 #list.grid .row{grid-template-columns:1fr auto;grid-template-areas:"d d""m x";padding:12px;background:#ffffff08;border-color:var(--line)}
 #list.grid .disc{grid-area:d;width:100%;height:auto;aspect-ratio:1;font-size:34px}
-#list.grid .meta{grid-area:m}#list.grid .dur{display:none}#list.grid .del{grid-area:x;opacity:.8}
+#list.grid .meta{grid-area:m}#list.grid .dur{display:none}
+#list.grid .row .icon-btn{opacity:.8}
+#list.grid .del{grid-area:x}
+#list.grid .dl,#list.grid .sh{display:none}
 .empty{text-align:center;color:var(--dim);padding:60px 20px}
 .empty .i{width:48px;height:48px;margin-bottom:12px}
 
@@ -97,7 +105,7 @@ dialog form{display:flex;gap:10px;justify-content:flex-end}
  .np{order:0}.mid{order:1}
  .ctl{gap:2px}
  body.has-player{padding-bottom:285px}
- .row{grid-template-columns:44px minmax(0,1fr) auto;gap:12px}.row .dur{display:none}
+ .row{grid-template-columns:44px minmax(0,1fr) auto auto auto;gap:8px}.row .dur{display:none}
  .disc{width:44px;height:44px}
 }
 </style>
@@ -113,6 +121,7 @@ dialog form{display:flex;gap:10px;justify-content:flex-end}
   <nav>
     <a href="/" class="cur"><svg class="i"><use href="#i-music"/></svg><span>Library</span></a>
     <a href="/upload"><svg class="i"><use href="#i-upload"/></svg><span>Upload</span></a>
+    <a href="/account"><svg class="i"><use href="#i-user"/></svg><span>Account</span></a>
     <a href="/logout"><svg class="i"><use href="#i-logout"/></svg><span>Logout</span></a>
   </nav>
 </header>
@@ -130,9 +139,18 @@ dialog form{display:flex;gap:10px;justify-content:flex-end}
   {% for f in files %}
     <li class="row" tabindex="0" data-fn="{{ f.filename }}" data-title="{{ f.title }}" data-artist="{{ f.artist }}" data-album="{{ f.album }}" data-dur="{{ f.duration or 0 }}">
       <div class="disc"><svg class="i"><use href="#i-music"/></svg><span class="bars"><i></i><i></i><i></i></span></div>
-      <div class="meta"><b>{{ f.title }}</b><span>{{ f.artist }} · {{ f.album }}</span></div>
+      <div class="meta">
+        <b>{{ f.title }}</b>
+        <span>{{ f.artist }} · {{ f.album }}{% if not f.is_mine %} · <em>shared by {{ f.owner or 'unknown' }}</em>{% endif %}</span>
+      </div>
       <span class="dur">{{ '%d:%02d'|format((f.duration or 0)//60, (f.duration or 0)%60) }}</span>
-      <button class="icon-btn del" aria-label="Delete {{ f.title }}"><svg class="i"><use href="#i-trash"/></svg></button>
+      <button class="icon-btn dl" aria-label="Download {{ f.title }}" title="Download"><svg class="i"><use href="#i-download"/></svg></button>
+      <button class="icon-btn sh" aria-label="Share {{ f.title }}" title="Share"><svg class="i"><use href="#i-share"/></svg></button>
+      {% if f.is_mine %}
+      <button class="icon-btn del" aria-label="Delete {{ f.title }}" title="Delete"><svg class="i"><use href="#i-trash"/></svg></button>
+      {% else %}
+      <button class="icon-btn del" disabled aria-label="Not yours" title="Only the owner can delete this"><svg class="i"><use href="#i-trash"/></svg></button>
+      {% endif %}
     </li>
   {% endfor %}
   </ul>
@@ -173,6 +191,31 @@ dialog form{display:flex;gap:10px;justify-content:flex-end}
   <p class="hint">Double-click a band to reset it. Volume is lowered automatically when you boost, to avoid distortion.</p>
 </div></dialog>
 
+<dialog id="shareDlg" class="eq" style="width:min(520px,calc(100% - 32px))"><div class="eq-in">
+  <div class="eq-head"><h3>Share track</h3>
+    <button class="icon-btn" id="shareClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+
+  <p id="shareName" style="color:var(--dim);margin:0 0 16px;overflow-wrap:anywhere"></p>
+
+  <h4 style="margin:0 0 10px;font-size:14px">Public link</h4>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <input id="shareUrl" readonly
+           style="flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:#00000040;color:var(--text);padding:0 14px;font:inherit">
+    <button class="btn primary" id="copyShare">Copy</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+    <a class="btn" id="shareWa" target="_blank" rel="noopener" style="background:#25D366;border-color:transparent;color:#fff">WhatsApp</a>
+    <a class="btn" id="shareTg" target="_blank" rel="noopener" style="background:#0088cc;border-color:transparent;color:#fff">Telegram</a>
+    <a class="btn" id="shareEmail">Email</a>
+  </div>
+
+  <h4 style="margin:0 0 10px;font-size:14px">Share with users</h4>
+  <div id="userShareList" style="display:grid;gap:6px;max-height:180px;overflow:auto;margin-bottom:16px">
+    <p style="color:var(--dim);font-size:13px;margin:0">Loading…</p>
+  </div>
+  <button class="btn primary" id="applyUserShares" style="width:100%">Apply user shares</button>
+</div></dialog>
+
 <dialog id="dlg"><h3>Delete this track?</h3><p id="dlgName"></p>
   <form method="dialog"><button class="btn" value="no">Keep it</button><button class="btn danger" value="yes">Delete</button></form>
 </dialog>
@@ -190,7 +233,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem('pn.'+k, JSON.stringify(v)); }catch{} }
 };
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
-let shuffle = store.get('shuffle', false), repeat = store.get('repeat', 0);   // repeat: 0 off, 1 all, 2 one
+let shuffle = store.get('shuffle', false), repeat = store.get('repeat', 0);
 let speedI = 0, current = null, history = [], seeking = false;
 
 const icon = (btn, n) => btn.querySelector('use').setAttribute('href', '#i-' + n);
@@ -205,7 +248,7 @@ function toast(msg, type = 'info'){
 }
 {{ get_flashed_messages(with_categories=true)|tojson }}.forEach(([c, m]) => toast(m, c === 'error' ? 'error' : c));
 
-/* ---------- visualizer (one analyser, created on first user gesture) ---------- */
+/* ---------- visualizer ---------- */
 const canvas = $('#viz'), g = canvas.getContext('2d');
 let ac, an, data, raf;
 function initAudio(){
@@ -296,9 +339,9 @@ audio.addEventListener('timeupdate', () => {
 seek.addEventListener('input', () => { seeking = true; setP(seek); $('#tCur').textContent = fmt(seek.value / 1000 * (audio.duration || 0)); });
 seek.addEventListener('change', () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; seeking = false; });
 
-/* ---------- waveform (peaks decoded in the browser, no external libs) ---------- */
+/* ---------- waveform ---------- */
 const wave = $('#wave'), wcv = $('#waveCv'), wg = wcv.getContext('2d');
-const MAX_DECODE = 30 * 1048576;            // files larger than this are not decoded (keeps phones responsive)
+const MAX_DECODE = 30 * 1048576;
 let peaks = null, peaksFor = null, wctl = null;
 const peakCache = new Map();
 function sizeWave(){ const d = devicePixelRatio || 1; wcv.width = wcv.clientWidth * d; wcv.height = wcv.clientHeight * d; drawWave(); }
@@ -342,7 +385,7 @@ async function buildPeaks(row){
     if (max) for (let i = 0; i < N; i++) out[i] = Math.max(.04, out[i] / max);
     peakCache.set(fn, out);
     if (current && current.dataset.fn === fn) peaks = out;
-  } catch { /* unsupported or too large: bars stay flat, seeking still works */ }
+  } catch { /* ignore */ }
   finally { if (wctl === ctl) { wave.classList.remove('loading'); drawWave(); } }
 }
 function ensurePeaks(){ if (current && peaksFor !== current.dataset.fn) buildPeaks(current); }
@@ -356,7 +399,7 @@ wave.addEventListener('pointerdown', e => { dragging = true; wave.setPointerCapt
 wave.addEventListener('pointermove', e => { if (dragging) waveSeek(e); });
 ['pointerup', 'pointercancel'].forEach(t => wave.addEventListener(t, () => { dragging = false; }));
 
-/* ---------- equalizer (10-band biquad chain) ---------- */
+/* ---------- equalizer ---------- */
 const FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const PRESETS = {
   flat:['Flat',[0,0,0,0,0,0,0,0,0,0]],          bass:['Bass boost',[6,5,4,2,0,0,0,0,0,0]],
@@ -372,7 +415,7 @@ function applyEq(){
   if (!ac || !filters.length) return;
   const t = ac.currentTime, boost = eq.on ? Math.max(0, ...eq.gains) : 0;
   filters.forEach((f, i) => f.gain.setTargetAtTime(eq.on ? eq.gains[i] : 0, t, .015));
-  pre.gain.setTargetAtTime(Math.pow(10, -boost / 20), t, .015);   // headroom so boosts don't clip
+  pre.gain.setTargetAtTime(Math.pow(10, -boost / 20), t, .015);
 }
 const eqDlg = $('#eqDlg'), presetSel = $('#eqPreset'), eqOn = $('#eqOn'), bandsEl = $('#bands');
 const hz = f => f >= 1000 ? f / 1000 + 'k' : f;
@@ -455,14 +498,113 @@ $('#sort').onchange = e => {
 function paintView(){ const grid = store.get('grid', false); list.classList.toggle('grid', grid); icon(B.view, grid ? 'list' : 'grid'); }
 B.view.onclick = () => { store.set('grid', !store.get('grid', false)); paintView(); };
 
-list.addEventListener('click', e => {
+/* ---------- row clicks: play / delete / download / share ---------- */
+let pending = null;
+
+list.addEventListener('click', async e => {
   const row = e.target.closest('.row'); if (!row) return;
-  if (e.target.closest('.del')) { pending = row; $('#dlgName').textContent = row.dataset.title; $('#dlg').showModal(); return; }
+
+  // Delete
+  if (e.target.closest('.del')) {
+    e.stopPropagation();
+    if (e.target.closest('.del').disabled) return;
+    pending = row;
+    $('#dlgName').textContent = row.dataset.title;
+    $('#dlg').showModal();
+    return;
+  }
+
+  // Download
+  if (e.target.closest('.dl')) {
+    e.stopPropagation();
+    const a = document.createElement('a');
+    a.href = '/download/' + encodeURIComponent(row.dataset.fn);
+    a.download = row.dataset.fn;
+    document.body.append(a); a.click(); a.remove();
+    toast('Downloading…', 'success');
+    return;
+  }
+
+  // Share
+  if (e.target.closest('.sh')) {
+    e.stopPropagation();
+    try {
+      const fn = row.dataset.fn;
+      const res = await fetch('/share/' + encodeURIComponent(fn), {method:'POST'});
+      const j = await res.json();
+      if (!j.success) return toast(j.message || 'Share failed', 'error');
+
+      const title = row.dataset.title, artist = row.dataset.artist;
+      const text = `🎵 ${title} — ${artist}`;
+      $('#shareName').textContent = title + ' — ' + artist;
+      $('#shareUrl').value = j.url;
+      $('#copyShare').onclick = () => {
+        navigator.clipboard.writeText(j.url).then(() => toast('Link copied', 'success'))
+          .catch(() => toast('Copy failed', 'error'));
+      };
+      $('#shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + j.url);
+      $('#shareTg').href = 'https://t.me/share/url?url=' + encodeURIComponent(j.url) + '&text=' + encodeURIComponent(text);
+      $('#shareEmail').href = 'mailto:?subject=' + encodeURIComponent(text) + '&body=' + encodeURIComponent(j.url);
+
+      // Load user list and current user-shares
+      const [usersRes, sharesRes] = await Promise.all([
+        fetch('/api/users'),
+        fetch('/api/shares_to_users/' + encodeURIComponent(fn)),
+      ]);
+      const users = await usersRes.json();
+      const currentShares = await sharesRes.json();
+      const listEl = $('#userShareList');
+      listEl.innerHTML = '';
+
+      const others = users.filter(u => !u.is_self);
+      if (!others.length) {
+        listEl.innerHTML = '<p style="color:var(--dim);font-size:13px;margin:0">No other users yet. Invite friends to register.</p>';
+      } else {
+        others.forEach(u => {
+          const checked = currentShares.shared_with.includes(u.username) ? 'checked' : '';
+          const wrap = document.createElement('label');
+          wrap.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:#ffffff0a;cursor:pointer';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.value = u.username; cb.checked = !!checked;
+          const name = document.createElement('span'); name.style.flex = '1'; name.textContent = u.username;
+          const badge = document.createElement('span');
+          badge.style.cssText = 'font-size:11px;color:var(--dim)';
+          badge.textContent = u.is_admin ? 'admin' : '';
+          wrap.append(cb, name, badge);
+          listEl.append(wrap);
+        });
+      }
+
+      $('#applyUserShares').onclick = async () => {
+        const selected = [...listEl.querySelectorAll('input[type=checkbox]:checked')].map(i => i.value);
+        const cur = (await (await fetch('/api/shares_to_users/' + encodeURIComponent(fn))).json()).shared_with || [];
+        const toAdd = selected.filter(u => !cur.includes(u));
+        const toRemove = cur.filter(u => !selected.includes(u));
+        if (toAdd.length) {
+          await fetch('/share_to_user/' + encodeURIComponent(fn), {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({usernames: toAdd}),
+          });
+        }
+        for (const u of toRemove) {
+          await fetch('/api/shares_to_users/' + encodeURIComponent(fn) + '/' + encodeURIComponent(u), {method:'DELETE'});
+        }
+        toast('User shares updated', 'success');
+        $('#shareDlg').close();
+      };
+
+      $('#shareDlg').showModal();
+    } catch { toast('Could not reach the server', 'error'); }
+    return;
+  }
+
+  // Play / toggle
   row === current ? toggle() : load(row);
 });
+
 list.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('row')) e.target.click(); });
 
-let pending = null;
 $('#dlg').addEventListener('close', async () => {
   const row = pending; pending = null;
   if ($('#dlg').returnValue !== 'yes' || !row) return;
@@ -470,11 +612,19 @@ $('#dlg').addEventListener('close', async () => {
     const res = await fetch('/delete', {method:'POST', body:new URLSearchParams({filename:row.dataset.fn})});
     const j = await res.json();
     if (!j.success) return toast(j.message || 'Delete failed', 'error');
-    if (row === current) { audio.pause(); audio.removeAttribute('src'); audio.load(); current = null; peaks = null; drawWave(); player.classList.remove('on'); document.body.classList.remove('has-player'); }
-    row.classList.add('gone'); setTimeout(() => { row.remove(); refresh(); }, 250);
+    if (row === current) {
+      audio.pause(); audio.removeAttribute('src'); audio.load();
+      current = null; peaks = null; drawWave();
+      player.classList.remove('on'); document.body.classList.remove('has-player');
+    }
+    row.classList.add('gone');
+    setTimeout(() => { row.remove(); refresh(); }, 250);
     toast('Track deleted', 'success');
   } catch { toast('Could not reach the server', 'error'); }
 });
+
+$('#shareClose').onclick = () => $('#shareDlg').close();
+$('#shareDlg').addEventListener('click', e => { if (e.target === $('#shareDlg')) $('#shareDlg').close(); });
 
 /* ---------- status chips ---------- */
 setInterval(() => {
@@ -489,7 +639,7 @@ setInterval(() => {
 vol.value = store.get('vol', .8); paintVol(); paintModes(); paintView();
 $('#sort').value = store.get('sort', 'artist'); $('#sort').onchange({target:$('#sort')});
 const last = rows().find(r => r.dataset.fn === store.get('last', ''));
-if (last) load(last, false);      // restore last track, paused
+if (last) load(last, false);
 refresh();
 })();
 </script>
